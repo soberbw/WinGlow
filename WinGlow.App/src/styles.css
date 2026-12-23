@@ -232,6 +232,8 @@ input, select, textarea { font-family: inherit; }
 .tool-version { display: inline-block; margin-left: 8px; padding: 1px 7px; font-size: 11px; font-weight: 500; border-radius: 999px; background: var(--brand-wash); color: var(--brand-strong); vertical-align: middle; font-variant-numeric: tabular-nums; }
 .compact-action { min-height: 32px; padding: 5px 12px; font-size: 12px; }
 .optional-actions, .wallpaper-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.optional-switch-group { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.optional-switch-label { font-size: 13px; font-weight: 500; color: var(--color-slate-700); white-space: nowrap; }
 .wallpaper-controls { width: 100%; }
 .desktop-settings { width:100%; min-width:0; border:0; padding:0; margin:0 0 22px; }
 .desktop-control-row { display:flex; align-items:end; gap:16px; flex-wrap:wrap; margin-bottom:16px; }

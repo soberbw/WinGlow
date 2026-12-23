@@ -587,7 +587,7 @@ pub fn state() -> Result<ToolState> {
         enabled: enabled()?,
         managed: rec.installed_by_winglow,
         supported: true,
-        note: "轻量极速、支持分栏与拼音秒搜的优化版资源管理器；开启后设为默认文件夹打开程序并后台自动更新。".into(),
+        note: "轻量极速、支持分栏与拼音秒搜的优化版资源管理器；开启右侧「设为默认资源管理器」后，双击文件夹与磁盘将默认使用它（并后台自动更新）。".into(),
         version,
         update_note: rec.last_update_note,
     })
