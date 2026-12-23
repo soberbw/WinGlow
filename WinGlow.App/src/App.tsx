@@ -231,7 +231,7 @@ export default function App() {
     <div className="workspace"><aside className="sidebar"><div className="brand"><img src={appIcon} alt="" width={40} height={40} /><span>WinGlow</span></div>
       <nav aria-label="功能">{pages.map(({ id, label, icon: Icon }) => <button key={id} className={cn("nav-item", page === id && "active")} aria-current={page === id ? "page" : undefined} onClick={() => navigate(id)}><Icon size={18} /><span>{label}</span></button>)}</nav>
       <div className="sidebar-bottom"><button className={cn("nav-item", page === "settings" && "active")} aria-current={page === "settings" ? "page" : undefined} onClick={() => navigate("settings")}><RotateCcw size={18} /><span>设置与还原</span></button></div>
-    </aside><main className={cn("main-content", page === "menu" && "menu-page", page === "home" && "home-main", page === "details" && "beautify-page")} aria-busy={loading || busy}>
+    </aside><main className={cn("main-content", page === "menu" && "menu-page", page === "home" && "home-main", page === "details" && "beautify-page", page === "settings" && "settings-page")} aria-busy={loading || busy}>
       {page === "home" ? <section className="home-page" aria-label="一键优化">
         <div className="home-intro"><img src={appIcon} alt="" width={96} height={96} /><h1>让电脑更美观</h1><p>一键调整字体、菜单与桌面效果，修改前自动备份</p></div>
         {!shell && !loading && <button className="button secondary" onClick={() => void reload()}>重新读取</button>}
@@ -276,10 +276,11 @@ export default function App() {
             </div>
             {shell.tweaks.map(tweak => <div className="setting-row" key={tweak.id}><div><h2>{tweak.label}</h2>{tweak.note && <p>{tweak.note}</p>}</div><Switch label={tweak.label} checked={tweak.enabled} disabled={blocked} onChange={value => void mutate(() => setTweak(tweak.id, value))} /></div>)}
           </div>
-          <section className="optional-section" aria-labelledby="optional-heading"><h2 id="optional-heading">动态壁纸</h2>
+          <section className="optional-section" aria-labelledby="optional-heading"><h2 id="optional-heading">补充组件</h2>
             {shell.optionalTools.map(tool => <div className="setting-row optional-row" key={tool.id}>
-              <div><h3>{tool.label}</h3><p>{tool.note}</p></div>
+              <div className="optional-copy"><h3>{tool.label}{tool.version && <span className="tool-version">v{tool.version}</span>}</h3><p>{tool.note}{tool.updateNote ? `（${tool.updateNote}）` : ""}</p></div>
               <div className="optional-actions">
+                {tool.id === "lumen-explorer" && tool.installed && <button className="button secondary compact-action" disabled={blocked} onClick={() => void mutate(() => optionalTool(tool.id, "open"), false)}>打开</button>}
                 <Switch label={tool.label} checked={tool.enabled} disabled={blocked || !tool.supported} onChange={value => void mutate(() => optionalTool(tool.id, value ? "enable" : "disable"))} />
               </div>
               {tool.installed && tool.id === "lively" && desktopSettings && <details className="setting-details wallpaper-details"><summary>壁纸与导入选项</summary><WallpaperControls key={`${desktopSettings.wallpaper.selected}-${desktopSettings.wallpaper.intervalMinutes}-${desktopSettings.wallpaper.volume}-${desktopSettings.wallpaper.canRestore}-${desktopSettings.wallpaper.items.length}`} settings={desktopSettings.wallpaper} disabled={blocked} run={operation => mutate(operation).then(() => {})}/></details>}

@@ -73,6 +73,7 @@ pub fn plan() -> Result<Vec<Entry>> {
 fn apply_profile(root: &mut Map<String, Value>) -> Result<()> {
     root.shift_remove("default_animation");
     root.insert("debug_console".into(), Value::Bool(false));
+    root.insert("auto_update".into(), Value::Bool(false));
     root.insert("language".into(), Value::String("zh_CN".into()));
     root.insert("show_settings_button".into(), Value::Bool(true));
     root.insert("patch_explorerframe_dll".into(), Value::Bool(true));
@@ -103,7 +104,7 @@ fn apply_profile(root: &mut Map<String, Value>) -> Result<()> {
     let theme = theme
         .as_object_mut()
         .ok_or_else(|| anyhow::anyhow!("Breeze 菜单主题配置不是对象"))?;
-    // Breeze 0.1.34 compares serialized animation groups, so keep upstream key order.
+    // Breeze compares serialized animation groups, so keep upstream key order.
     let preset = json!({
         "radius": 6, "item_height": 24, "item_gap": 4, "item_radius": 8,
         "margin": 6, "padding": 6, "text_padding": 8, "icon_padding": 4,

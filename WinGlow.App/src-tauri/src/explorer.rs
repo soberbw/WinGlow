@@ -224,6 +224,9 @@ fn restart_shell() -> Result<()> {
     }
     unsafe { TerminateProcess(shell.0, 0) }.context("无法停止资源管理器")?;
     let stopped = unsafe { WaitForSingleObject(shell.0, 5000) };
+    if stopped == WAIT_OBJECT_0 && crate::taskbar::enabled().unwrap_or(false) {
+        crate::taskbar::clear_temp_tap_cache();
+    }
     // Give Windows' automatic shell recovery time before resuming our fallback.
     // Windows may already have restarted the shell. In that case discard the
     // suspended replacement rather than opening an extra folder window.
@@ -336,7 +339,7 @@ fn recover_effects() -> Result<()> {
     let taskbar = (|| {
         if crate::taskbar::enabled()? {
             // Rebind the owned hooks to the replacement Explorer, retaining exact config.
-            crate::taskbar::sync()?;
+            crate::taskbar::sync_after_shell_restart()?;
         }
         Ok(())
     })();
@@ -354,6 +357,9 @@ fn recover_effects() -> Result<()> {
 }
 pub fn restart() -> Result<()> {
     restart_with_wallpaper(false, false)
+}
+pub(crate) fn restart_for_taskbar_repair() -> Result<()> {
+    restart_with_wallpaper(false, true)
 }
 pub(crate) fn restart_manually() -> Result<()> {
     restart_with_wallpaper(false, true)

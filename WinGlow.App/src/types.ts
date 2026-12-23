@@ -18,7 +18,7 @@ export interface MenuItem {
   rawLabel: string; autoHide: boolean; targets: string[]; menuLevel: "direct" | "cascade" | "extension";
   children: string[]; subItems: MenuItem[]; visibilityNote: string | null; iconDataUrl: string | null; iconSource: string | null;
 }
-export interface OptionalToolState { id: string; label: string; installed: boolean; enabled: boolean; managed: boolean; supported: boolean; note: string; }
+export interface OptionalToolState { id: string; label: string; installed: boolean; enabled: boolean; managed: boolean; supported: boolean; note: string; version?: string | null; updateNote?: string | null; }
 export interface Appearance { material: number; tint: number; radius: number; }
 export interface TaskbarLook { accent:string; color:string; opacity:number; showLine:boolean; }
 export interface TaskbarSettings { desktop:TaskbarLook; maximized:TaskbarLook|null; startOpen:TaskbarLook|null; }

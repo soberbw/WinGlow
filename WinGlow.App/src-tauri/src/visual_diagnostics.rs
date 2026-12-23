@@ -38,7 +38,7 @@ pub fn run() -> Result<()> {
         while Instant::now() < until {
             loaded = component_runtime::loaded_module(
                 "StartMenuExperienceHost.exe",
-                "windows-11-start-menu-styler_1.7.dll",
+                "windows-11-start-menu-styler_1.8.dll",
             )?;
             if loaded {
                 break;

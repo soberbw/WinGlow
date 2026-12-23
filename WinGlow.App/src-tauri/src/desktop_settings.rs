@@ -156,17 +156,20 @@ pub fn apply_taskbar(settings: TaskbarSettings) -> Result<ActionResult> {
     if legacy_taskbar_active()? {
         bail!("第三方任务栏替代组件正在启用，请先恢复系统任务栏。");
     }
-    let bytes = taskbar_bytes(&settings, taskbar::read_config()?.as_ref())?;
     taskbar::prepare()?;
+    let existing = taskbar::read_config()?.filter(|v| {
+        serde_json::from_slice::<serde_json::Value>(&v.bytes).is_ok_and(|j| j.is_object())
+    });
+    let bytes = taskbar_bytes(&settings, existing.as_ref())?;
     taskbar::pause_owned()?;
     let mut entries = taskbar::plan()?;
     entries[0].value = Some(registry::StoredValue { kind: 3, bytes });
     let result = shell_engine::commit("visual:taskbar-settings", entries, taskbar::sync);
     if result.is_err() {
-        let _ = taskbar::sync();
+        let _ = taskbar::sync_after_shell_restart();
     }
     result.map(|_| ActionResult {
-        message: "任务栏设置已应用，无需重启资源管理器。".into(),
+        message: "任务栏设置已应用。".into(),
     })
 }
 

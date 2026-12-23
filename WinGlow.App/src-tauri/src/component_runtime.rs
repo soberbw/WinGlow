@@ -141,7 +141,7 @@ pub fn system_exe(name: &str) -> Result<PathBuf> {
     Ok(PathBuf::from(String::from_utf16_lossy(&buf[..len])).join(name))
 }
 
-pub fn loaded_module(process_name: &str, module_name: &str) -> Result<bool> {
+pub fn loaded_module_path(process_name: &str, module_name: &str) -> Result<Option<PathBuf>> {
     let snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0) }?;
     let mut p = PROCESSENTRY32W {
         dwSize: std::mem::size_of::<PROCESSENTRY32W>() as u32,
@@ -167,7 +167,7 @@ pub fn loaded_module(process_name: &str, module_name: &str) -> Result<bool> {
                         dwSize: std::mem::size_of::<MODULEENTRY32W>() as u32,
                         ..Default::default()
                     };
-                    let mut loaded = false;
+                    let mut found_path = None;
                     if unsafe { Module32FirstW(modules, &mut m) }.is_ok() {
                         loop {
                             let len = m
@@ -178,7 +178,14 @@ pub fn loaded_module(process_name: &str, module_name: &str) -> Result<bool> {
                             if String::from_utf16_lossy(&m.szModule[..len])
                                 .eq_ignore_ascii_case(module_name)
                             {
-                                loaded = true;
+                                let path_len = m
+                                    .szExePath
+                                    .iter()
+                                    .position(|&c| c == 0)
+                                    .unwrap_or(m.szExePath.len());
+                                found_path = Some(PathBuf::from(String::from_utf16_lossy(
+                                    &m.szExePath[..path_len],
+                                )));
                                 break;
                             }
                             if unsafe { Module32NextW(modules, &mut m) }.is_err() {
@@ -189,8 +196,8 @@ pub fn loaded_module(process_name: &str, module_name: &str) -> Result<bool> {
                     unsafe {
                         let _ = CloseHandle(modules);
                     }
-                    if loaded {
-                        return Ok(true);
+                    if let Some(path) = found_path {
+                        return Ok(Some(path));
                     }
                 }
                 if unsafe { Process32NextW(snapshot, &mut p) }.is_err() {
@@ -198,12 +205,16 @@ pub fn loaded_module(process_name: &str, module_name: &str) -> Result<bool> {
                 }
             }
         }
-        Ok(false)
+        Ok(None)
     })();
     unsafe {
         let _ = CloseHandle(snapshot);
     }
     result
+}
+
+pub fn loaded_module(process_name: &str, module_name: &str) -> Result<bool> {
+    Ok(loaded_module_path(process_name, module_name)?.is_some())
 }
 
 #[cfg(test)]

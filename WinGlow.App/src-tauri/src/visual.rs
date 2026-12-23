@@ -15,8 +15,8 @@ use std::{
 };
 
 const ARCHIVE: &[u8] =
-    include_bytes!("../../../third-party/Windhawk/Windhawk-1.7.3-start-menu-1.7.zip");
-const HASH: &str = "5ee9b3f448c6a79a1c9b0e8de8cc2381fdcbb389c3642ae33158c84d68db32fe";
+    include_bytes!("../../../third-party/Windhawk/Windhawk-1.7.3-start-menu-1.8.zip");
+const HASH: &str = "47c0e0591c600faf7533140bb2d40777277170eadec72fc320bb02e38fd9788f";
 pub const CONFIG_NAMES: &[&str] = &["start-menu.ini", "windhawk-settings.ini", "material.json"];
 #[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "camelCase", deny_unknown_fields)]
@@ -190,7 +190,7 @@ fn start_preset_with(settings: &Appearance) -> Vec<u8> {
         f64::from(settings.tint) / 100.0
     );
     let mut text = String::from(
-        "[Mod]\r\nLibraryFileName=windows-11-start-menu-styler_1.7.dll\r\nDisabled=0\r\nInclude=StartMenuExperienceHost.exe\r\nIncludeExcludeCustomOnly=0\r\nArchitecture=x86-64\r\nVersion=1.7\r\nLoggingEnabled=0\r\n\r\n[Settings]\r\ntheme=\r\ndisableNewStartMenuLayout=default\r\n",
+        "[Mod]\r\nLibraryFileName=windows-11-start-menu-styler_1.8.dll\r\nDisabled=0\r\nInclude=StartMenuExperienceHost.exe\r\nIncludeExcludeCustomOnly=0\r\nArchitecture=x86-64\r\nVersion=1.8\r\nLoggingEnabled=0\r\n\r\n[Settings]\r\ntheme=\r\ndisableNewStartMenuLayout=default\r\n",
     );
     for (i, target) in [
         "Border#AcrylicBorder",
@@ -226,6 +226,7 @@ pub fn prepare_start() -> Result<()> {
         bail!("开始菜单组件校验失败。");
     }
     let mut archive = zip::ZipArchive::new(Cursor::new(ARCHIVE))?;
+    let mut updates = Vec::new();
     for i in 0..archive.len() {
         let mut entry = archive.by_index(i)?;
         let name = entry
@@ -241,14 +242,49 @@ pub fn prepare_start() -> Result<()> {
         let mut bytes = Vec::new();
         entry.read_to_end(&mut bytes)?;
         let target = root()?.join(name);
-        fs::create_dir_all(target.parent().unwrap())?;
-        if target.exists() {
-            if fs::read(target)? != bytes {
-                bail!("开始菜单组件被修改，未启动。");
-            }
-        } else {
-            transaction::persist_new(&target, &bytes)?;
+        if !target.exists() || fs::read(&target).ok().as_deref() != Some(bytes.as_slice()) {
+            updates.push((target, bytes));
         }
+    }
+    let legacy_dll = root()?.join("AppData/Engine/Mods/64/windows-11-start-menu-styler_1.7.dll");
+    let has_legacy_dll = legacy_dll.is_file();
+    if !updates.is_empty() || has_legacy_dll {
+        if start_running()? {
+            let _ = stop_start();
+        }
+        for (target, bytes) in updates {
+            fs::create_dir_all(target.parent().unwrap())?;
+            if target.exists() {
+                let tmp = target.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
+                transaction::persist_new(&tmp, &bytes)?;
+                crate::worker::replace_file(&tmp, &target)?;
+            } else {
+                transaction::persist_new(&target, &bytes)?;
+            }
+        }
+        if has_legacy_dll {
+            let _ = fs::remove_file(legacy_dll);
+        }
+    }
+    migrate_start_ini_if_needed()?;
+    Ok(())
+}
+fn migrate_start_ini_if_needed() -> Result<()> {
+    let ini = path("start-menu.ini")?;
+    let Ok(bytes) = fs::read(&ini) else {
+        return Ok(());
+    };
+    let text = String::from_utf8_lossy(&bytes);
+    if text.contains("windows-11-start-menu-styler_1.7.dll") || text.contains("Version=1.7") {
+        let updated = text
+            .replace(
+                "LibraryFileName=windows-11-start-menu-styler_1.7.dll",
+                "LibraryFileName=windows-11-start-menu-styler_1.8.dll",
+            )
+            .replace("Version=1.7", "Version=1.8");
+        let tmp = ini.with_extension(format!("{}.tmp", uuid::Uuid::new_v4()));
+        transaction::persist_new(&tmp, updated.as_bytes())?;
+        crate::worker::replace_file(&tmp, &ini)?;
     }
     Ok(())
 }
@@ -303,7 +339,7 @@ fn verify_start_loaded() -> Result<()> {
     while Instant::now() < until {
         if runtime::loaded_module(
             "StartMenuExperienceHost.exe",
-            "windows-11-start-menu-styler_1.7.dll",
+            "windows-11-start-menu-styler_1.8.dll",
         )? {
             return Ok(());
         }

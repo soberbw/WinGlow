@@ -335,6 +335,7 @@ pub(crate) fn belongs_to_category(slot: &Slot, category: &str) -> bool {
                 | Scope::TaskbarConfig
                 | Scope::ClassicConfig
                 | Scope::VisualConfig
+                | Scope::DefaultExplorer { .. }
         ),
         _ => false,
     }

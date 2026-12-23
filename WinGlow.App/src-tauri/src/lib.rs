@@ -8,6 +8,7 @@ mod desktop;
 mod desktop_access;
 mod desktop_settings;
 mod explorer;
+mod explorer_plugin;
 mod font_engine;
 mod legacy;
 mod lively_rpc;
@@ -308,12 +309,27 @@ pub fn run() {
             }
             explorer::watch_shell();
             std::thread::spawn(|| {
+                if !matches!(optimization::state(), Ok((_, true)))
+                    && let Ok(_guard) = worker::optimization_lock()
+                {
+                    let _ = taskbar::sync();
+                    if breeze::enabled().unwrap_or(false) {
+                        let _ = breeze::sync();
+                    }
+                    let _ = visual::sync();
+                }
                 let result = optimization::update_on_startup()
                     .and_then(|upgrade| resume_desktop_components().map(|_| upgrade));
                 // Keep mutation controls locked until runtime restoration completes too.
                 optimization::finish_upgrade(&result);
                 if let Err(error) = result {
+                    let _ = resume_desktop_components();
                     eprintln!("桌面初始化未完成：{error:#}");
+                }
+            });
+            std::thread::spawn(|| {
+                if let Err(error) = explorer_plugin::check_for_updates_silently() {
+                    eprintln!("资源管理器后台更新检查未完成：{error:#}");
                 }
             });
             app_update::check(app.handle().clone());
@@ -371,6 +387,7 @@ fn resume_desktop_components() -> anyhow::Result<()> {
     if optimization::state()?.1 {
         return Ok(());
     }
+    crate::taskbar::sync()?;
     if breeze::enabled()? {
         let entries = archive_filter::plan()?;
         if !entries.is_empty() {
@@ -390,6 +407,9 @@ fn update_status() -> app_update::View {
 }
 #[tauri::command]
 fn check_updates(app: tauri::AppHandle) -> app_update::View {
+    std::thread::spawn(|| {
+        let _ = explorer_plugin::check_for_updates_silently();
+    });
     app_update::check(app)
 }
 #[tauri::command]

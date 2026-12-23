@@ -26,6 +26,8 @@ pub struct ToolState {
     pub managed: bool,
     pub supported: bool,
     pub note: String,
+    pub version: Option<String>,
+    pub update_note: Option<String>,
 }
 struct Tool {
     id: &'static str,
@@ -213,15 +215,20 @@ fn record(t: &Tool) -> Result<Option<Installation>> {
     }
 }
 pub fn states() -> Result<Vec<ToolState>> {
-    Ok(vec![ToolState {
-        id: LIVELY.id.into(),
-        label: LIVELY.label.into(),
-        installed: installed(&LIVELY)?,
-        enabled: wallpaper_enabled()?,
-        managed: record(&LIVELY)?.is_some_and(|s| s.installed_by_winglow),
-        supported: true,
-        note: "一键优化默认使用 Rain，默认静音；可点击图片手动切换。".into(),
-    }])
+    Ok(vec![
+        crate::explorer_plugin::state()?,
+        ToolState {
+            id: LIVELY.id.into(),
+            label: LIVELY.label.into(),
+            installed: installed(&LIVELY)?,
+            enabled: wallpaper_enabled()?,
+            managed: record(&LIVELY)?.is_some_and(|s| s.installed_by_winglow),
+            supported: true,
+            note: "一键优化默认使用 Rain，默认静音；可点击图片手动切换。".into(),
+            version: Some(LIVELY.version.into()),
+            update_note: None,
+        },
+    ])
 }
 pub fn prepare(id: &str) -> Result<()> {
     let t = tool(id)?;
@@ -808,6 +815,9 @@ pub fn perform(id: &str, action: &str) -> Result<ActionResult> {
     }
 }
 pub fn run(id: String, action: String) -> Result<ActionResult> {
+    if id == crate::explorer_plugin::TOOL_ID {
+        return crate::explorer_plugin::perform(&action);
+    }
     tool(&id)?;
     let _guard = worker::optimization_lock()?;
     crate::shell_engine::ensure_ready()?;

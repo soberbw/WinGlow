@@ -23,7 +23,8 @@ export const importFonts = (paths: string[]) => invoke<ActionResult>("import_fon
 export async function loadShell(): Promise<ShellState> {
   if (isTauri()) return invoke("load_shell");
   return { items: [], breezeEnabled: false, taskbarEnabled: false, taskbarSupported: true, startMenuEnabled: false, startMenuSupported: true, windowMaterialEnabled: false, windowMaterialSupported: true, appearance: { material: 3, tint: 20, radius: 10 }, optionalTools: [
-    { id: "lively", label: "动态壁纸", installed: false, enabled: false, managed: false, supported: true, note: "选择动态壁纸；默认静音，全屏和电池模式暂停。" },
+    { id: "lumen-explorer", label: "Lumen 资源管理器", installed: false, enabled: false, managed: false, supported: true, note: "轻量极速、支持分栏与拼音秒搜的优化版资源管理器；开启后设为默认文件夹打开程序并后台自动更新。", version: null, updateNote: null },
+    { id: "lively", label: "动态壁纸", installed: false, enabled: false, managed: false, supported: true, note: "选择动态壁纸；默认静音，全屏和电池模式暂停。", version: "2.2.1.0", updateNote: null },
   ], optimizationActive: false, optimizationPending: false, pendingRecovery: false, tweaks: [
     { id: "shortcut-arrow", label: "隐藏快捷方式箭头", enabled: false, note: null },
     { id: "shield-overlay", label: "隐藏盾牌角标", enabled: false, note: "实验功能，部分 Windows 版本可能不生效。" },
@@ -43,7 +44,7 @@ export const optimizeMenu = () => invoke<ActionResult>("optimize_menu");
 export const openBackup = () => invoke<void>("open_backup");
 export const openBreezeConfig = () => invoke<ActionResult>("open_breeze_config");
 export const refreshExplorer = () => invoke<ActionResult>("refresh_explorer");
-export const optionalTool = (id: string, action: "install" | "open" | "remove" | "enable" | "disable" | "system-taskbar") => invoke<ActionResult>("optional_tool", { id, action });
+export const optionalTool = (id: string, action: "install" | "open" | "remove" | "enable" | "disable" | "system-taskbar" | "check-update") => invoke<ActionResult>("optional_tool", { id, action });
 
 export const chooseWallpaper = () => invoke<ActionResult>("choose_wallpaper");
 export const optimizationUpgradeStatus = () => invoke<{running:boolean;finished:boolean;message:string;error:boolean}>("optimization_upgrade_status");

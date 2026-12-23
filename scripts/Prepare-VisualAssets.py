@@ -5,7 +5,7 @@ src = app / 'output/integration-sources'
 dest = app.parent / 'third-party/Windhawk'
 dest.mkdir(parents=True, exist_ok=True)
 assert hashlib.sha256((src/'windhawk_setup_offline.exe').read_bytes()).hexdigest() == '4d93016570f982326eebdfc9068e924ff21f6448534ea32672bb4c1d52a8193b'
-assert hashlib.sha256((src/'start-menu-1.7-x64.dll').read_bytes()).hexdigest() == 'c116a5388ac8299ca9098e139bddff496ab025d75fe0652f607767904dd89f4d'
+assert hashlib.sha256((src/'start-menu-1.8-x64.dll').read_bytes()).hexdigest() == '3c4bde0f0f13c1ac4d151aac0e793016e0b7ff4a1b68c8c5d73aa33d1caaf47a'
 def put(z, source, name):
     data = source.read_bytes() if isinstance(source, Path) else source.encode()
     info = zipfile.ZipInfo(name, (2026, 1, 1, 0, 0, 0))
@@ -13,7 +13,7 @@ def put(z, source, name):
     info.external_attr = 0o100644 << 16
     z.writestr(info, data)
 
-with zipfile.ZipFile(dest/'Windhawk-1.7.3-start-menu-1.7.zip', 'w', zipfile.ZIP_DEFLATED) as z:
+with zipfile.ZipFile(dest/'Windhawk-1.7.3-start-menu-1.8.zip', 'w', zipfile.ZIP_DEFLATED) as z:
     pkg=src/'windhawk-package'
     for name in ['windhawk.exe', 'windhawk-x64-helper.exe']:
         put(z, pkg/name, name)
@@ -25,10 +25,10 @@ with zipfile.ZipFile(dest/'Windhawk-1.7.3-start-menu-1.7.zip', 'w', zipfile.ZIP_
         for p in sorted((pkg/'Engine/$R1'/arch).glob('*')):
             if p.suffix.lower() == '.dll' or p.name == 'symsrv.yes':
                 put(z, p, f'Engine/1.7.3/{arch}/{p.name}')
-    put(z, src/'start-menu-1.7-x64.dll', 'AppData/Engine/Mods/64/windows-11-start-menu-styler_1.7.dll')
+    put(z, src/'start-menu-1.8-x64.dll', 'AppData/Engine/Mods/64/windows-11-start-menu-styler_1.8.dll')
     put(z, src/'start-menu.wh.cpp', 'AppData/ModsSource/windows-11-start-menu-styler.wh.cpp')
     put(z, src/'windhawk/LICENSE', 'LICENSE')
     put(z, pkg/'Compiler/LICENSE.TXT', 'LLVM-LICENSE.txt')
     put(z, '[Storage]\r\nPortable=1\r\nAppDataPath=AppData\r\nEnginePath=Engine/1.7.3\r\nCompilerPath=Compiler\r\nUIPath=UI\r\n', 'windhawk.ini')
     put(z, '[Storage]\r\nPortable=1\r\nAppDataPath=../../AppData/Engine\r\n', 'Engine/1.7.3/engine.ini')
-print(hashlib.sha256((dest/'Windhawk-1.7.3-start-menu-1.7.zip').read_bytes()).hexdigest())
+print(hashlib.sha256((dest/'Windhawk-1.7.3-start-menu-1.8.zip').read_bytes()).hexdigest())

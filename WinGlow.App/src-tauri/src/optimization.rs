@@ -91,7 +91,52 @@ pub fn finish_upgrade(result: &Result<Option<ActionResult>>) {
         );
     }
 }
+fn pre_upgrade_marker() -> Result<PathBuf> {
+    Ok(font_engine::data_root()?.join("one-click-pre-upgrade.json"))
+}
+fn cleanup_uncommitted_upgrade() -> Result<()> {
+    let Some(s) = session()? else {
+        let _ = fs::remove_file(pre_upgrade_marker()?);
+        return Ok(());
+    };
+    if done(&s.token)?.is_file() {
+        let _ = fs::remove_file(pre_upgrade_marker()?);
+        return Ok(());
+    }
+    if s.prior_tokens.is_empty() || core_dir(&s.token)?.is_some() {
+        return Ok(());
+    }
+    let pre = pre_upgrade_marker()?;
+    if pre.is_file()
+        && let Ok(bytes) = fs::read(&pre)
+        && serde_json::from_slice::<Session>(&bytes).is_ok()
+    {
+        let tmp = marker()?.with_extension("restore.tmp");
+        transaction::persist_new(&tmp, &bytes)?;
+        worker::replace_file(&tmp, &marker()?)?;
+        let _ = fs::remove_file(pre);
+        return Ok(());
+    }
+    if let Some(prev) = s.prior_tokens.last()
+        && done(prev)?.is_file()
+    {
+        let mut prior = s.prior_tokens.clone();
+        let prev_token = prior.pop().unwrap();
+        let restored = Session {
+            token: prev_token,
+            applied_version: String::new(),
+            prior_tokens: prior,
+            ..s
+        };
+        let bytes = serde_json::to_vec(&restored)?;
+        let tmp = marker()?.with_extension("restore.tmp");
+        transaction::persist_new(&tmp, &bytes)?;
+        worker::replace_file(&tmp, &marker()?)?;
+    }
+    Ok(())
+}
 pub fn update_on_startup() -> Result<Option<ActionResult>> {
+    let _ = cleanup_uncommitted_upgrade();
     // A historical error must not block initialization after undo/recovery,
     // or after a completed migration whose last shell refresh failed.
     let Some(before) = session()? else {
@@ -430,7 +475,11 @@ fn apply_inner(before: Option<Session>) -> Result<ActionResult> {
         applied_version: env!("CARGO_PKG_VERSION").into(),
         prior_tokens,
     };
-    if before.is_some() {
+    if let Some(old) = &before {
+        let pre = pre_upgrade_marker()?;
+        let tmp_pre = pre.with_extension(format!("{}.tmp", s.token));
+        transaction::persist_new(&tmp_pre, &serde_json::to_vec(old)?)?;
+        worker::replace_file(&tmp_pre, &pre)?;
         let temporary = marker()?.with_extension(format!("{}.tmp", s.token));
         transaction::persist_new(&temporary, &serde_json::to_vec(&s)?)?;
         worker::replace_file(&temporary, &marker()?)?;
@@ -471,7 +520,11 @@ fn apply_inner(before: Option<Session>) -> Result<ActionResult> {
             }
             Ok(())
         },
-        || transaction::persist_new(&done(&s.token)?, b"ok"),
+        || {
+            transaction::persist_new(&done(&s.token)?, b"ok")?;
+            let _ = fs::remove_file(pre_upgrade_marker()?);
+            Ok(())
+        },
         || {
             if let Some(old) = &before {
                 worker::run_inner(Operation::RollbackUpgrade {

@@ -45,6 +45,9 @@ pub enum Scope {
     BreezeConfig,
     BreezePlugin,
     VisualConfig,
+    DefaultExplorer {
+        key: String,
+    },
 }
 
 impl Scope {
@@ -84,6 +87,7 @@ impl Scope {
             | Self::BreezeConfig
             | Self::BreezePlugin => String::new(),
             Self::VisualConfig => String::new(),
+            Self::DefaultExplorer { key } => format!(r"Software\Classes\{key}"),
             Self::LiveUiFonts => String::new(), // Virtual slot, handled through native APIs below.
         }
     }
@@ -244,6 +248,15 @@ pub fn validate_slot(slot: &Slot) -> Result<()> {
         Scope::BreezeConfig => slot.name == "config.json",
         Scope::BreezePlugin => crate::breeze_plugins::valid_name(&slot.name),
         Scope::VisualConfig => crate::visual::CONFIG_NAMES.contains(&slot.name.as_str()),
+        Scope::DefaultExplorer { key } => {
+            matches!(
+                key.as_str(),
+                r"Directory\shell"
+                    | r"Directory\shell\open\command"
+                    | r"Drive\shell"
+                    | r"Drive\shell\open\command"
+            ) && slot.name.is_empty()
+        }
         Scope::MenuVerb { path, .. } => {
             crate::menu::valid_verb_path(path) && slot.name == "LegacyDisable"
         }
