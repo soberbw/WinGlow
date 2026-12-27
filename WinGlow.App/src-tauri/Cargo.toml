@@ -1,6 +1,6 @@
 [package]
 name = "winglow"
-version = "1.1.24"
+version = "1.1.25"
 description = "WinGlow - 字体与桌面细节"
 authors = ["sober"]
 edition = "2024"
@@ -63,6 +63,7 @@ windows = { version = "0.62.2", features = [
 winreg = "0.56.0"
 
 [profile.release]
+opt-level = "z"
 strip = true
 lto = true
 codegen-units = 1

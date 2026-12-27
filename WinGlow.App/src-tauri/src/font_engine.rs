@@ -209,6 +209,48 @@ fn bundled_files(preset: &Preset) -> Result<&'static [(&'static [u8], &'static s
     Ok(files)
 }
 
+pub fn bundled_preview_font(slug: &str) -> Option<(&'static [u8], &'static str)> {
+    match slug.trim_matches('/') {
+        "harmonyos-regular" => Some((
+            include_bytes!("../../../FontPackages/harmonyos-sc/HarmonyOS_Sans_SC_Regular.ttf"),
+            "font/ttf",
+        )),
+        "harmonyos-medium" => Some((
+            include_bytes!("../../../FontPackages/harmonyos-sc/HarmonyOS_Sans_SC_Medium.ttf"),
+            "font/ttf",
+        )),
+        "harmonyos-bold" => Some((
+            include_bytes!("../../../FontPackages/harmonyos-sc/HarmonyOS_Sans_SC_Bold.ttf"),
+            "font/ttf",
+        )),
+        "sourcehan-regular" => Some((
+            include_bytes!("../../../FontPackages/source-han-sans-cn/SourceHanSansCN-Regular.otf"),
+            "font/otf",
+        )),
+        "sourcehan-medium" => Some((
+            include_bytes!("../../../FontPackages/source-han-sans-cn/SourceHanSansCN-Medium.otf"),
+            "font/otf",
+        )),
+        "sourcehan-bold" => Some((
+            include_bytes!("../../../FontPackages/source-han-sans-cn/SourceHanSansCN-Bold.otf"),
+            "font/otf",
+        )),
+        "pingfang-regular" => Some((
+            include_bytes!("../../../FontPackages/pingfang-sc/PingFangSC-Regular.otf"),
+            "font/otf",
+        )),
+        "pingfang-medium" => Some((
+            include_bytes!("../../../FontPackages/pingfang-sc/PingFangSC-Medium.otf"),
+            "font/otf",
+        )),
+        "pingfang-semibold" => Some((
+            include_bytes!("../../../FontPackages/pingfang-sc/PingFangSC-Semibold.otf"),
+            "font/otf",
+        )),
+        _ => None,
+    }
+}
+
 fn bundled_metadata(preset: &Preset) -> Result<Vec<FontRecord>> {
     let mut records = Vec::new();
     for (bytes, ext) in bundled_files(preset)? {

@@ -271,7 +271,24 @@ pub fn run() {
     if desktop_access::handle_probe() {
         return;
     }
-    let mut builder = tauri::Builder::default();
+    let mut builder =
+        tauri::Builder::default().register_uri_scheme_protocol("winglowfont", |_ctx, req| {
+            let slug = req.uri().path().trim_start_matches('/');
+            if let Some((bytes, mime)) = font_engine::bundled_preview_font(slug) {
+                tauri::http::Response::builder()
+                    .status(200)
+                    .header("Content-Type", mime)
+                    .header("Access-Control-Allow-Origin", "*")
+                    .header("Cache-Control", "public, max-age=31536000")
+                    .body(bytes.to_vec())
+                    .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
+            } else {
+                tauri::http::Response::builder()
+                    .status(404)
+                    .body(Vec::new())
+                    .unwrap_or_else(|_| tauri::http::Response::new(Vec::new()))
+            }
+        });
     if !std::env::args().any(|a| matches!(a.as_str(), "--verify-updater" | "--verify-tray")) {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _, _| {
             tray::show(app)
@@ -330,6 +347,14 @@ pub fn run() {
             std::thread::spawn(|| {
                 if let Err(error) = explorer_plugin::check_for_updates_silently() {
                     eprintln!("资源管理器后台更新检查未完成：{error:#}");
+                }
+            });
+            let bg_handle = app.handle().clone();
+            std::thread::spawn(move || {
+                loop {
+                    std::thread::sleep(std::time::Duration::from_secs(6 * 3600));
+                    let _ = explorer_plugin::check_for_updates_silently();
+                    app_update::check(bg_handle.clone());
                 }
             });
             app_update::check(app.handle().clone());

@@ -22,6 +22,7 @@ use std::{
 
 pub const TOOL_ID: &str = "lumen-explorer";
 const REPO_API: &str = "https://api.github.com/repos/soberbw/lumen-explorer/releases/latest";
+const REPO_LATEST_PAGE: &str = "https://github.com/soberbw/lumen-explorer/releases/latest";
 const RELEASE_DOWNLOAD_PREFIX: &str =
     "https://github.com/soberbw/lumen-explorer/releases/download/";
 const ASSET_ZIP: &str = "Lumen-Portable-x64.zip";
@@ -283,27 +284,72 @@ fn http_client(timeout_secs: u64) -> Result<reqwest::blocking::Client> {
         .map_err(Into::into)
 }
 
+fn extract_tag_from_redirect_url(url: &str) -> Option<String> {
+    let marker = "/releases/tag/";
+    let idx = url.rfind(marker)?;
+    let tail = &url[idx + marker.len()..];
+    let tag = tail.split(['?', '#', '/']).next()?.trim();
+    normalize_version(tag).map(|_| tag.to_owned())
+}
+
+fn fetch_latest_via_redirect(client: &reqwest::blocking::Client) -> Result<ReleaseAsset> {
+    let head_resp = client.head(REPO_LATEST_PAGE).send()?.error_for_status()?;
+    let final_url = head_resp.url().as_str().to_owned();
+    let tag = extract_tag_from_redirect_url(&final_url)
+        .ok_or_else(|| anyhow!("无法从更新页解析最新版本号：{final_url}"))?;
+    let version = normalize_version(&tag).ok_or_else(|| anyhow!("版本号格式无效：{tag}"))?;
+    let base = format!("{RELEASE_DOWNLOAD_PREFIX}{tag}/");
+    let sums_url = format!("{base}SHA256SUMS.txt");
+    let zip_url = format!("{base}{ASSET_ZIP}");
+    let mut sums_text = String::new();
+    client
+        .get(&sums_url)
+        .send()?
+        .error_for_status()?
+        .take(65_536)
+        .read_to_string(&mut sums_text)?;
+    let sha256 = parse_sha256sums(&sums_text, ASSET_ZIP)
+        .ok_or_else(|| anyhow!("SHA256SUMS.txt 中缺少 {ASSET_ZIP} 校验值。"))?;
+    let size = client
+        .head(&zip_url)
+        .send()?
+        .error_for_status()?
+        .content_length()
+        .filter(|&s| s > 0 && s <= MAX_ZIP_BYTES as u64)
+        .unwrap_or(MAX_ZIP_BYTES as u64);
+    Ok(ReleaseAsset {
+        version,
+        url: zip_url,
+        sha256,
+        size,
+    })
+}
+
 fn fetch_latest_release() -> Result<ReleaseAsset> {
     let client = http_client(15)?;
-    let resp = client.get(REPO_API).send()?;
-    if resp.status().as_u16() == 404 {
-        bail!("Lumen 仓库暂未发布 Release 安装包，请先在 GitHub 发布版本或使用本地版本。");
+    let api_res = client.get(REPO_API).send();
+    if let Ok(resp) = api_res {
+        let code = resp.status().as_u16();
+        if code == 404 {
+            bail!("Lumen 仓库暂未发布 Release 安装包，请先在 GitHub 发布版本或使用本地版本。");
+        }
+        if resp.status().is_success() {
+            let mut resp_bytes = Vec::new();
+            resp.take(512_000).read_to_end(&mut resp_bytes)?;
+            let rel: serde_json::Value = serde_json::from_slice(&resp_bytes)?;
+            return parse_release_asset(&rel, |sums_url| {
+                let mut text = String::new();
+                client
+                    .get(sums_url)
+                    .send()?
+                    .error_for_status()?
+                    .take(65_536)
+                    .read_to_string(&mut text)?;
+                Ok(text)
+            });
+        }
     }
-    let mut resp_bytes = Vec::new();
-    resp.error_for_status()?
-        .take(512_000)
-        .read_to_end(&mut resp_bytes)?;
-    let rel: serde_json::Value = serde_json::from_slice(&resp_bytes)?;
-    parse_release_asset(&rel, |sums_url| {
-        let mut text = String::new();
-        client
-            .get(sums_url)
-            .send()?
-            .error_for_status()?
-            .take(65_536)
-            .read_to_string(&mut text)?;
-        Ok(text)
-    })
+    fetch_latest_via_redirect(&client)
 }
 
 fn extract_verified_zip(bytes: &[u8], dest: &Path) -> Result<()> {
@@ -364,7 +410,9 @@ fn download_and_stage(asset: &ReleaseAsset) -> Result<PathBuf> {
         .error_for_status()?
         .take(MAX_ZIP_BYTES as u64 + 1)
         .read_to_end(&mut bytes)?;
-    if bytes.len() > MAX_ZIP_BYTES || bytes.len() as u64 != asset.size {
+    if bytes.len() > MAX_ZIP_BYTES
+        || (asset.size != MAX_ZIP_BYTES as u64 && bytes.len() as u64 != asset.size)
+    {
         bail!("Lumen 安装包下载大小不匹配。");
     }
     if format!("{:x}", Sha256::digest(&bytes)) != asset.sha256 {
@@ -403,6 +451,7 @@ fn promote_stage(version: &str, stage: &Path) -> Result<()> {
             .and_then(|()| worker::replace_file(&tmp_lic, &target_lic));
     }
     let _ = fs::remove_dir_all(stage);
+    let _ = fs::remove_dir_all(cur.join(".lumen_update"));
     // Keep HKCU handler pointing at managed current/lumen.exe if enabled via external copy before.
     if enabled().unwrap_or(false) {
         let current_registered = registered_lumen_exe();
@@ -587,7 +636,7 @@ pub fn state() -> Result<ToolState> {
         enabled: enabled()?,
         managed: rec.installed_by_winglow,
         supported: true,
-        note: "轻量极速、支持分栏与拼音秒搜的优化版资源管理器；开启右侧「设为默认资源管理器」后，双击文件夹与磁盘将默认使用它（并后台自动更新）。".into(),
+        note: "轻量极速资源管理器（分栏/画廊/拼音秒搜/文件暂存架/系统弹窗 Ctrl+G 直达/内置无感更新）；开启右侧开关后默认接管文件夹与磁盘打开。".into(),
         version,
         update_note: rec.last_update_note,
     })
@@ -635,12 +684,16 @@ pub fn perform(action: &str) -> Result<ActionResult> {
         "check-update" => {
             let _ = apply_pending_swap_if_idle();
             let asset = fetch_latest_release()?;
-            let rec = read_record();
+            let mut rec = read_record();
+            rec.last_checked_unix = now_unix();
             if !is_remote_newer(&asset.version, rec.version.as_deref()) {
+                rec.version = Some(asset.version.clone());
+                let _ = write_record(&rec);
                 return Ok(ActionResult {
                     message: format!("Lumen 资源管理器已是最新版本 v{}。", asset.version),
                 });
             }
+            let _ = write_record(&rec);
             let _ = install_latest()?;
             let updated = read_record();
             Ok(ActionResult {
