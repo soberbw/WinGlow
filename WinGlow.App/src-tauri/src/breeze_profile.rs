@@ -82,11 +82,13 @@ fn apply_profile(root: &mut Map<String, Value>) -> Result<()> {
         .collect();
     if let Some(previous) = root.get("plugin_load_order").and_then(Value::as_array) {
         for plugin in previous {
-            if !order.contains(plugin) {
+            if plugin.as_str() != Some("WinGlow-ArchiveFilter") && !order.contains(plugin) {
                 order.push(plugin.clone());
             }
         }
     }
+    // Always run WinGlow's archive filter and menu harmonizer after cleaner plugins.
+    order.push(Value::String("WinGlow-ArchiveFilter".into()));
     root.insert("plugin_load_order".into(), Value::Array(order));
     let context_menu = root
         .entry("context_menu")
@@ -173,7 +175,8 @@ mod tests {
             json!([
                 "New+",
                 "右键菜单清理 - Context Menu Cleaner",
-                "链接详情显示"
+                "链接详情显示",
+                "WinGlow-ArchiveFilter"
             ])
         );
     }

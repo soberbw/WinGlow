@@ -24,6 +24,7 @@ export async function loadShell(): Promise<ShellState> {
   if (isTauri()) return invoke("load_shell");
   return { items: [], breezeEnabled: false, taskbarEnabled: false, taskbarSupported: true, startMenuEnabled: false, startMenuSupported: true, windowMaterialEnabled: false, windowMaterialSupported: true, appearance: { material: 3, tint: 20, radius: 10 }, optionalTools: [
     { id: "lumen-explorer", label: "Lumen 资源管理器", installed: false, enabled: false, managed: false, supported: true, note: "轻量极速、支持分栏与拼音秒搜的优化版资源管理器；开启后设为默认文件夹打开程序并后台自动更新。", version: null, updateNote: null },
+    { id: "glint", label: "闪截 截图工具", installed: false, enabled: false, managed: false, supported: true, note: "极速截图、桌面贴图、长截图、本地 OCR 识别与图片暂存台；支持一键打开与后台检查更新，开启右侧开关可设开机静默托盘自启。", version: null, updateNote: null },
     { id: "lively", label: "动态壁纸", installed: false, enabled: false, managed: false, supported: true, note: "选择动态壁纸；默认静音，全屏和电池模式暂停。", version: "2.2.1.0", updateNote: null },
   ], optimizationActive: false, optimizationPending: false, pendingRecovery: false, tweaks: [
     { id: "shortcut-arrow", label: "隐藏快捷方式箭头", enabled: false, note: null },

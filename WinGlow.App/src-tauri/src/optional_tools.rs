@@ -217,6 +217,7 @@ fn record(t: &Tool) -> Result<Option<Installation>> {
 pub fn states() -> Result<Vec<ToolState>> {
     Ok(vec![
         crate::explorer_plugin::state()?,
+        crate::glint_plugin::state()?,
         ToolState {
             id: LIVELY.id.into(),
             label: LIVELY.label.into(),
@@ -817,6 +818,9 @@ pub fn perform(id: &str, action: &str) -> Result<ActionResult> {
 pub fn run(id: String, action: String) -> Result<ActionResult> {
     if id == crate::explorer_plugin::TOOL_ID {
         return crate::explorer_plugin::perform(&action);
+    }
+    if id == crate::glint_plugin::TOOL_ID {
+        return crate::glint_plugin::perform(&action);
     }
     tool(&id)?;
     let _guard = worker::optimization_lock()?;

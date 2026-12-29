@@ -280,9 +280,14 @@ export default function App() {
             {shell.optionalTools.map(tool => <div className="setting-row optional-row" key={tool.id}>
               <div className="optional-copy"><h3>{tool.label}{tool.version && <span className="tool-version">v{tool.version}</span>}</h3><p>{tool.note}{tool.updateNote ? `（${tool.updateNote}）` : ""}</p></div>
               <div className="optional-actions">
-                {tool.id === "lumen-explorer" && tool.installed && <button className="button secondary compact-action" disabled={blocked} onClick={() => void mutate(() => optionalTool(tool.id, "open"), false)}>打开</button>}
-                {tool.id === "lumen-explorer" && <button className="button secondary compact-action" disabled={blocked} onClick={() => void mutate(() => optionalTool(tool.id, "check-update"))}>更新</button>}
-                {tool.id === "lumen-explorer" ? <span className="optional-switch-group"><span className="optional-switch-label">设为默认资源管理器</span><Switch label="设为默认资源管理器" checked={tool.enabled} disabled={blocked || !tool.supported} onChange={value => void mutate(() => optionalTool(tool.id, value ? "enable" : "disable"))} /></span> : <Switch label={tool.label} checked={tool.enabled} disabled={blocked || !tool.supported} onChange={value => void mutate(() => optionalTool(tool.id, value ? "enable" : "disable"))} />}
+                {(tool.id === "lumen-explorer" || tool.id === "glint") && tool.installed && <button className="button secondary compact-action" disabled={blocked} onClick={() => void mutate(() => optionalTool(tool.id, "open"), false)}>打开</button>}
+                {(tool.id === "lumen-explorer" || tool.id === "glint") && <button className="button secondary compact-action" disabled={blocked} onClick={() => void mutate(() => optionalTool(tool.id, "check-update"))}>更新</button>}
+                {tool.id === "lumen-explorer" || tool.id === "glint" ? (
+                  <span className="optional-switch-group">
+                    <span className="optional-switch-label">{tool.id === "glint" ? "开机静默自启" : "设为默认资源管理器"}</span>
+                    <Switch label={tool.id === "glint" ? "开机静默自启" : "设为默认资源管理器"} checked={tool.enabled} disabled={blocked || !tool.supported} onChange={value => void mutate(() => optionalTool(tool.id, value ? "enable" : "disable"))} />
+                  </span>
+                ) : <Switch label={tool.label} checked={tool.enabled} disabled={blocked || !tool.supported} onChange={value => void mutate(() => optionalTool(tool.id, value ? "enable" : "disable"))} />}
               </div>
               {tool.installed && tool.id === "lively" && desktopSettings && <details className="setting-details wallpaper-details"><summary>壁纸与导入选项</summary><WallpaperControls key={`${desktopSettings.wallpaper.selected}-${desktopSettings.wallpaper.intervalMinutes}-${desktopSettings.wallpaper.volume}-${desktopSettings.wallpaper.canRestore}-${desktopSettings.wallpaper.items.length}`} settings={desktopSettings.wallpaper} disabled={blocked} run={operation => mutate(operation).then(() => {})}/></details>}
             </div>)}

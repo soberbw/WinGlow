@@ -280,6 +280,7 @@ pub fn validate_slot(slot: &Slot) -> Result<()> {
                 | "WinGlow-StartMenu"
                 | "WinGlow-WindowMaterial"
                 | "WinGlow-Lively"
+                | "WinGlow-Glint"
         ),
     };
     if !allowed {

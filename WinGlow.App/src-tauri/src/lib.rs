@@ -1,5 +1,6 @@
 mod app_update;
 mod archive_filter;
+pub mod archive_ui;
 mod breeze;
 mod breeze_plugins;
 mod breeze_profile;
@@ -10,6 +11,7 @@ mod desktop_settings;
 mod explorer;
 mod explorer_plugin;
 mod font_engine;
+mod glint_plugin;
 mod legacy;
 mod lively_rpc;
 mod menu;
@@ -348,12 +350,16 @@ pub fn run() {
                 if let Err(error) = explorer_plugin::check_for_updates_silently() {
                     eprintln!("资源管理器后台更新检查未完成：{error:#}");
                 }
+                if let Err(error) = glint_plugin::check_for_updates_silently() {
+                    eprintln!("闪截后台更新检查未完成：{error:#}");
+                }
             });
             let bg_handle = app.handle().clone();
             std::thread::spawn(move || {
                 loop {
                     std::thread::sleep(std::time::Duration::from_secs(6 * 3600));
                     let _ = explorer_plugin::check_for_updates_silently();
+                    let _ = glint_plugin::check_for_updates_silently();
                     app_update::check(bg_handle.clone());
                 }
             });
@@ -434,6 +440,7 @@ fn update_status() -> app_update::View {
 fn check_updates(app: tauri::AppHandle) -> app_update::View {
     std::thread::spawn(|| {
         let _ = explorer_plugin::check_for_updates_silently();
+        let _ = glint_plugin::check_for_updates_silently();
     });
     app_update::check(app)
 }

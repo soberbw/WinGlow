@@ -312,7 +312,10 @@ pub(crate) fn belongs_to_category(slot: &Slot, category: &str) -> bool {
         ),
         (Scope::Startup, "details") => matches!(
             slot.name.as_str(),
-            "WinGlow-TranslucentTB" | "WinGlow-StartMenu" | "WinGlow-WindowMaterial"
+            "WinGlow-TranslucentTB"
+                | "WinGlow-StartMenu"
+                | "WinGlow-WindowMaterial"
+                | "WinGlow-Glint"
         ),
         (scope, "menu") => matches!(
             scope,

@@ -16,6 +16,7 @@ fn defaults() -> Vec<Entry> {
         "WinGlow-StartMenu",
         "WinGlow-WindowMaterial",
         "WinGlow-Lively",
+        "WinGlow-Glint",
     ] {
         entries.push(Entry {
             slot: registry::slot(Scope::Startup, name),

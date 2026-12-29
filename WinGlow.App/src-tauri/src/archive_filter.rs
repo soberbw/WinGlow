@@ -409,4 +409,13 @@ mod tests {
             );
         }
     }
+
+    #[test]
+    fn bundled_filter_script_fits_snapshot_cap_and_provides_folder_compress() {
+        assert!(SCRIPT.len() <= 65536, "script too large: {}", SCRIPT.len());
+        let src = std::str::from_utf8(SCRIPT).expect("utf-8 script");
+        assert!(src.contains("压缩为"));
+        assert!(src.contains("ZIP 文件 (.zip)"));
+        assert!(src.contains("解压到同名文件夹"));
+    }
 }
